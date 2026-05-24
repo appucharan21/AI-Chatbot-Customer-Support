@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Customer Support Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0d0f14;
+    --surface: #161923;
+    --card:    #1e2330;
+    --border:  #2a3045;
+    --accent:  #4f8ef7;
+    --accent2: #7c5cf6;
+    --green:   #34d399;
+    --red:     #f87171;
+    --amber:   #fbbf24;
+    --text:    #e8eaf0;
+    --muted:   #7a8199;
+    --bot-bubble:  #1e2a42;
+    --user-bubble: #1e1a3a;
+    --radius:  14px;
+    --font:    'Sora', sans-serif;
+    --mono:    'JetBrains Mono', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+  }
+
+  .sidebar-logo {
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    margin-bottom: 12px;
+    box-shadow: 0 0 24px rgba(79,142,247,0.3);
+  }
+
+  .logo-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+
+  .sidebar-section {
+    padding: 20px 24px 0;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .intent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .intent-tag {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .intent-tag:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(79,142,247,0.08);
+  }
+
+  .intent-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .reset-btn {
+    margin: auto 24px 0;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: calc(100% - 48px);
+  }
+
+  .reset-btn:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  /* ── MAIN CHAT ── */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .chat-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bot-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    position: relative;
+  }
+
+  .status-dot {
+    position: absolute;
+    bottom: 1px; right: 1px;
+    width: 10px; height: 10px;
+    background: var(--green);
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+  }
+
+  .header-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .header-status {
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 1px;
+  }
+
+  .confidence-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--muted);
+  }
+
+  .confidence-badge span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ── MESSAGES ── */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .message-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .message-row.user {
+    flex-direction: row-reverse;
+  }
+
+  .msg-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .msg-avatar.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    font-size: 17px;
+  }
+
+  .msg-avatar.user {
+    background: linear-gradient(135deg, var(--accent2), #c45cf6);
+    font-size: 13px;
+    color: white;
+  }
+
+  .msg-content {
+    max-width: 62%;
+  }
+
+  .bubble {
+    padding: 13px 17px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.65;
+    position: relative;
+  }
+
+  .bubble.bot {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: var(--text);
+  }
+
+  .bubble.user {
+    background: var(--user-bubble);
+    border: 1px solid rgba(124,92,246,0.3);
+    border-bottom-right-radius: 4px;
+    color: var(--text);
+  }
+
+  .msg-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 5px;
+    font-family: var(--mono);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .message-row.user .msg-meta {
+    justify-content: flex-end;
+  }
+
+  .intent-chip {
+    background: rgba(79,142,247,0.12);
+    border: 1px solid rgba(79,142,247,0.25);
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: var(--accent);
+    font-size: 10px;
+  }
+
+  .conf-chip {
+    background: rgba(52,211,153,0.1);
+    border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: var(--green);
+    font-size: 10px;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+    40%           { transform: scale(1.2); opacity: 1; }
+  }
+
+  /* ── INPUT ── */
+  .input-area {
+    padding: 20px 28px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .quick-replies {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .quick-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font);
+  }
+
+  .quick-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(79,142,247,0.07);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+
+  .input-box {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 18px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-box:focus { border-color: var(--accent); }
+  .input-box::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover { transform: scale(1.05); filter: brightness(1.1); }
+  .send-btn:active { transform: scale(0.97); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Welcome message */
+  .welcome {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+
+  .welcome-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .welcome h2 {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .welcome p { font-size: 13px; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🤖</div>
+    <div class="logo-title">SupportBot AI</div>
+    <div class="logo-sub"></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Session Stats</div>
+    <div class="stat-card">
+      <div class="stat-value" id="msg-count">0</div>
+      <div class="stat-label">Messages exchanged</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="avg-conf">—</div>
+      <div class="stat-label">Avg. confidence</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section" style="margin-top:20px;">
+    <div class="sidebar-label">Supported Topics</div>
+    <div class="intent-list">
+      <div class="intent-tag" onclick="quickSend('Track my order')">
+        <div class="intent-dot" style="background:#4f8ef7"></div>Order Tracking
+      </div>
+      <div class="intent-tag" onclick="quickSend('What is your return policy?')">
+        <div class="intent-dot" style="background:#7c5cf6"></div>Return & Refund
+      </div>
+      <div class="intent-tag" onclick="quickSend('My payment failed')">
+        <div class="intent-dot" style="background:#f87171"></div>Payment Issues
+      </div>
+      <div class="intent-tag" onclick="quickSend('I forgot my password')">
+        <div class="intent-dot" style="background:#fbbf24"></div>Account Access
+      </div>
+      <div class="intent-tag" onclick="quickSend('What are your shipping charges?')">
+        <div class="intent-dot" style="background:#34d399"></div>Shipping Info
+      </div>
+      <div class="intent-tag" onclick="quickSend('I received a damaged product')">
+        <div class="intent-dot" style="background:#fb923c"></div>Complaints
+      </div>
+      <div class="intent-tag" onclick="quickSend('Talk to a human agent')">
+        <div class="intent-dot" style="background:#e879f9"></div>Human Escalation
+      </div>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetChat()">🗑 Clear Conversation</button>
+</aside>
+
+<!-- ═══════════════════════════ MAIN CHAT ═══════════════════════════ -->
+<main class="chat-area">
+  <header class="chat-header">
+    <div class="header-left">
+      <div class="bot-avatar">🤖<div class="status-dot"></div></div>
+      <div>
+        <div class="header-name">SupportBot AI</div>
+        <div class="header-status">● Online</div>
+      </div>
+    </div>
+    <div class="confidence-badge">
+      Last intent confidence: <span id="last-conf">—</span>
+    </div>
+  </header>
+
+  <div class="messages" id="messages">
+    <div class="welcome">
+      <div class="welcome-icon">👋</div>
+      <h2>Welcome to AI Customer Support</h2>
+      <p>How can help you with orders, payments,<br>
+         account issues, returns, and much more. How can I help?</p>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="quick-replies">
+      <button class="quick-btn" onclick="quickSend('Hello')">👋 Hello</button>
+      <button class="quick-btn" onclick="quickSend('Where is my order?')">📦 Track Order</button>
+      <button class="quick-btn" onclick="quickSend('I want to return a product')">↩ Return</button>
+      <button class="quick-btn" onclick="quickSend('Payment failed')">💳 Payment</button>
+      <button class="quick-btn" onclick="quickSend('Talk to human agent')">🧑 Human Agent</button>
+    </div>
+    <div class="input-row">
+      <textarea
+        class="input-box"
+        id="user-input"
+        placeholder="Type your message here..."
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const API_BASE = "http://localhost:5000/api";
+let msgCount = 0;
+let totalConf = 0;
+
+// ── Auto-resize textarea ────────────────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+}
+
+// ── Send on Enter (Shift+Enter = new line) ──────────────────────────────────
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ── Format timestamp ────────────────────────────────────────────────────────
+function now() {
+  return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ── Append message to chat ──────────────────────────────────────────────────
+function appendMessage(text, sender, meta = {}) {
+  const box = document.getElementById("messages");
+
+  // Remove welcome message on first message
+  const welcome = box.querySelector(".welcome");
+  if (welcome) welcome.remove();
+
+  const row = document.createElement("div");
+  row.className = `message-row ${sender}`;
+
+  const avatar = sender === "bot"
+    ? `<div class="msg-avatar bot">🤖</div>`
+    : `<div class="msg-avatar user">ME</div>`;
+
+  let metaHTML = `<span>${now()}</span>`;
+  if (meta.intent) {
+    metaHTML += `<span class="intent-chip">${meta.intent.replace("_"," ")}</span>`;
+  }
+  if (meta.confidence !== undefined) {
+    const color = meta.confidence > 70 ? "conf-chip" : "intent-chip";
+    metaHTML += `<span class="${color}">${meta.confidence}%</span>`;
+  }
+
+  row.innerHTML = `
+    ${sender === "bot" ? avatar : ""}
+    <div class="msg-content">
+      <div class="bubble ${sender}">${text}</div>
+      <div class="msg-meta">${metaHTML}</div>
+    </div>
+    ${sender === "user" ? avatar : ""}
+  `;
+
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── Show typing indicator ───────────────────────────────────────────────────
+function showTyping() {
+  const box = document.getElementById("messages");
+  const row = document.createElement("div");
+  row.id = "typing";
+  row.className = "message-row bot";
+  row.innerHTML = `
+    <div class="msg-avatar bot">🤖</div>
+    <div class="typing-indicator">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById("typing");
+  if (t) t.remove();
+}
+
+// ── Update stats ────────────────────────────────────────────────────────────
+function updateStats(confidence) {
+  msgCount++;
+  totalConf += confidence;
+  document.getElementById("msg-count").textContent = msgCount;
+  document.getElementById("avg-conf").textContent =
+    Math.round(totalConf / msgCount) + "%";
+  document.getElementById("last-conf").textContent = confidence + "%";
+}
+
+// ── Send message to API ─────────────────────────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById("user-input");
+  const btn   = document.getElementById("send-btn");
+  const text  = input.value.trim();
+  if (!text) return;
+
+  appendMessage(text, "user");
+  input.value = "";
+  input.style.height = "auto";
+  btn.disabled = true;
+  showTyping();
+
+  try {
+    const res = await fetch(`${API_BASE}/chat`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ message: text })
+    });
+
+    if (!res.ok) throw new Error("API error");
+
+    const data = await res.json();
+    hideTyping();
+    appendMessage(data.response, "bot", {
+      intent:     data.intent,
+      confidence: data.confidence
+    });
+    updateStats(data.confidence);
+
+  } catch (err) {
+    hideTyping();
+    // Fallback: use local responses when backend is not running
+    const fallback = getLocalResponse(text);
+    appendMessage(fallback.response, "bot", {
+      intent:     fallback.intent,
+      confidence: fallback.confidence
+    });
+    updateStats(fallback.confidence);
+  }
+
+  btn.disabled = false;
+  input.focus();
+}
+
+// ── Local fallback (when Flask server not running) ──────────────────────────
+function getLocalResponse(text) {
+  const t = text.toLowerCase();
+  const rules = [
+    { k: ["hello","hi","hey","good"],        i: "greeting",      r: "Hello! Welcome to AI Support. How can I help you today?",             c: 92 },
+    { k: ["order","track","delivery","ship"], i: "order_status",  r: "Please share your Order ID and I'll fetch the latest status for you!", c: 88 },
+    { k: ["return","refund","exchange"],      i: "return_policy", r: "You can return any product within 30 days for a full refund. Want me to start a return request?", c: 91 },
+    { k: ["payment","card","declined","fail"],i: "payment_issue", r: "Payment issues can occur due to incorrect card details or bank blocks. Try again or use a different method.", c: 86 },
+    { k: ["password","login","account","locked"], i: "account_issue", r: "Click 'Forgot Password' on the login page. I can also send a reset link to your email!", c: 89 },
+    { k: ["human","agent","person","representative"], i: "human_agent", r: "Connecting you to a live agent now. Estimated wait: 2–3 minutes. Please hold.", c: 94 },
+    { k: ["thank","thanks","appreciate"],     i: "thanks",        r: "You're welcome! Is there anything else I can help you with?",          c: 95 },
+    { k: ["bye","goodbye","see you"],         i: "goodbye",       r: "Goodbye! Have a wonderful day! Feel free to return anytime. 👋",       c: 97 },
+    { k: ["damage","broken","defective","wrong"], i: "complaint", r: "I sincerely apologize! I'm escalating this to our quality team right away. Please share photos if possible.", c: 87 },
+  ];
+
+  for (const rule of rules) {
+    if (rule.k.some(k => t.includes(k))) {
+      return { response: rule.r, intent: rule.i, confidence: rule.c };
+    }
+  }
+
+  return {
+    response: "I'm not sure I understand. Could you rephrase that? Or type 'agent' to speak with a human.",
+    intent: "fallback",
+    confidence: 0
+  };
+}
+
+// ── Quick send ───────────────────────────────────────────────────────────────
+function quickSend(msg) {
+  document.getElementById("user-input").value = msg;
+  sendMessage();
+}
+
+// ── Reset conversation ───────────────────────────────────────────────────────
+async function resetChat() {
+  try { await fetch(`${API_BASE}/reset`, { method: "POST" }); } catch {}
+
+  document.getElementById("messages").innerHTML = `
+    <div class="welcome">
+      <div class="welcome-icon">👋</div>
+      <h2>Conversation Cleared</h2>
+      <p>Start a new conversation below. I'm here to help!</p>
+    </div>`;
+
+  msgCount = 0; totalConf = 0;
+  document.getElementById("msg-count").textContent = "0";
+  document.getElementById("avg-conf").textContent = "—";
+  document.getElementById("last-conf").textContent = "—";
+}
+</script>
+</body>
+</html>
